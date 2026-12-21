@@ -34,3 +34,40 @@ def test_retry_backoff():
 def test_settlement_basic():
     assert sum_by_merchant([{"merchant_id": 1, "amount": 120}, {"merchant_id": 1, "amount": 80}]) == {1: 200}
     assert reconcile([{"reference":"r1","amount":10}], [{"reference":"r1","amount":10}]) == []
+
+def test_inventory_duplicate_sku_boundary():
+    warehouse = Warehouse({"A": 5})
+
+    result = allocate_order(
+        warehouse,
+        "ORD-2",
+        [
+            {"sku": "A", "quantity": 3},
+            {"sku": "A", "quantity": 3},
+        ],
+    )
+
+    assert result is False
+    assert warehouse.available["A"] == 5
+    assert "ORD-2" not in warehouse.reserved
+
+
+def test_inventory_duplicate_order_reference():
+    warehouse = Warehouse({"A": 10})
+
+    first = allocate_order(
+        warehouse,
+        "ORD-3",
+        [{"sku": "A", "quantity": 3}],
+    )
+
+    second = allocate_order(
+        warehouse,
+        "ORD-3",
+        [{"sku": "A", "quantity": 3}],
+    )
+
+    assert first is True
+    assert second is False
+    assert warehouse.available["A"] == 7
+    assert warehouse.reserved["ORD-3"] == {"A": 3}
