@@ -10,3 +10,4 @@ generate_cert.py
 *.egg-info/
 certs/server.key
 reports/
+.coverage
