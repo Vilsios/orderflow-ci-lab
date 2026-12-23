@@ -66,12 +66,14 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "Unknown resource"}, 404)
 
     def do_POST(self):
-        if urlparse(self.path).path != "/api/quote":
-            return self.send_json({"error": "Unknown resource"}, 404)
-
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            payload = json.loads(self.rfile.read(length))
+            raw_body = self.rfile.read(length)
+
+            if urlparse(self.path).path != "/api/quote":
+                return self.send_json({"error": "Unknown resource"}, 404)
+
+            payload = json.loads(raw_body)
             LOGGER.info(
                 "Quote requested for %s items",
                 len(payload.get("items", []))
